@@ -1,3 +1,5 @@
 .Ds_Store
 .vscode
+.venv
+venv
 .idea
