@@ -1,4 +1,9 @@
+.gitignore
+.rnvs_venv
+.rnvs_lock
 .Ds_Store
 .vscode
 .venv
 venv
+/test
+RN-Praxis-0.1.1-Source.tar.gz
