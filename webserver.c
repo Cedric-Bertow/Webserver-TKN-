@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
-
+#include <string.h>
 static struct sockaddr_in derive_sockaddr(const char *host, const char *port)
 {
     struct addrinfo hints = {
@@ -29,6 +29,10 @@ static struct sockaddr_in derive_sockaddr(const char *host, const char *port)
 
 int main(int argc, char const *argv[])
 {
+    struct sockaddr_storage their_addr;
+    socklen_t addr_size;
+    int new_connection;
+
     if (argc != 3) {
         fprintf(stderr, "Wrong argument amount: Try calling webserver (IP) (PORT)\n");
         return -1;
@@ -40,8 +44,20 @@ int main(int argc, char const *argv[])
     if (setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &optval, sizeof optval)) fprintf(stderr, "ERROR IN setsockopt\n");
     if(bind(sockfd, ((struct sockaddr *) &res), sizeof (struct sockaddr_in))) fprintf(stderr, "ERROR IN bind\n");
     if(listen(sockfd, SOMAXCONN)) fprintf(stderr, "ERROR IN listen\n");
-    while(1) {
+    addr_size = sizeof their_addr;
 
-    };
+    while (1)
+    {
+        addr_size = sizeof their_addr;
+        new_connection = accept(sockfd, (struct sockaddr *) &their_addr, &addr_size);
+        if (new_connection == -1) {
+
+            continue;
+        }
+        char* reply = "Reply";
+        int len, bytes_sent;
+        len = strlen(reply);
+        bytes_sent = send(new_connection, reply, len, 0);
+    }
 }
 
