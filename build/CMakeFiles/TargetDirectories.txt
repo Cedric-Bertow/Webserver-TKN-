@@ -1,5 +1,5 @@
-/home/lowki/Coding/Repos/tkn-aufgabe-01/build/CMakeFiles/webserver.dir
-/home/lowki/Coding/Repos/tkn-aufgabe-01/build/CMakeFiles/package.dir
-/home/lowki/Coding/Repos/tkn-aufgabe-01/build/CMakeFiles/package_source.dir
-/home/lowki/Coding/Repos/tkn-aufgabe-01/build/CMakeFiles/edit_cache.dir
-/home/lowki/Coding/Repos/tkn-aufgabe-01/build/CMakeFiles/rebuild_cache.dir
+/mnt/c/Users/Anwender/Desktop/Uni/TKN/tkn-aufgabe-01/build/CMakeFiles/webserver.dir
+/mnt/c/Users/Anwender/Desktop/Uni/TKN/tkn-aufgabe-01/build/CMakeFiles/package.dir
+/mnt/c/Users/Anwender/Desktop/Uni/TKN/tkn-aufgabe-01/build/CMakeFiles/package_source.dir
+/mnt/c/Users/Anwender/Desktop/Uni/TKN/tkn-aufgabe-01/build/CMakeFiles/edit_cache.dir
+/mnt/c/Users/Anwender/Desktop/Uni/TKN/tkn-aufgabe-01/build/CMakeFiles/rebuild_cache.dir
