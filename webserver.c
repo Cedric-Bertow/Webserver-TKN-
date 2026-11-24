@@ -42,7 +42,7 @@ int main(int argc, char const *argv[])
     int sockfd = socket(AF_INET, SOCK_STREAM, 0);
     int optval = 1;
     if (setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &optval, sizeof optval)) fprintf(stderr, "ERROR IN setsockopt\n");
-    if(bind(sockfd, ((struct sockaddr *) &res), sizeof (struct sockaddr_in))) fprintf(stderr, "ERROR IN bind\n");
+    if(bind(sockfd, ((struct sockaddr *) &res), sizeof (res))) fprintf(stderr, "ERROR IN bind\n");
     if(listen(sockfd, SOMAXCONN)) fprintf(stderr, "ERROR IN listen\n");
     addr_size = sizeof their_addr;
 

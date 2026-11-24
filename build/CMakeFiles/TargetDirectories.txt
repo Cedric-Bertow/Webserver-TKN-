@@ -1,5 +1,5 @@
-/mnt/c/Users/Anwender/Desktop/Uni/TKN/tkn-aufgabe-01/build/CMakeFiles/webserver.dir
-/mnt/c/Users/Anwender/Desktop/Uni/TKN/tkn-aufgabe-01/build/CMakeFiles/package.dir
-/mnt/c/Users/Anwender/Desktop/Uni/TKN/tkn-aufgabe-01/build/CMakeFiles/package_source.dir
-/mnt/c/Users/Anwender/Desktop/Uni/TKN/tkn-aufgabe-01/build/CMakeFiles/edit_cache.dir
-/mnt/c/Users/Anwender/Desktop/Uni/TKN/tkn-aufgabe-01/build/CMakeFiles/rebuild_cache.dir
+/Users/cedric/Desktop/TKN Aufgaben/tkn-aufgabe-01/build/CMakeFiles/webserver.dir
+/Users/cedric/Desktop/TKN Aufgaben/tkn-aufgabe-01/build/CMakeFiles/package.dir
+/Users/cedric/Desktop/TKN Aufgaben/tkn-aufgabe-01/build/CMakeFiles/package_source.dir
+/Users/cedric/Desktop/TKN Aufgaben/tkn-aufgabe-01/build/CMakeFiles/edit_cache.dir
+/Users/cedric/Desktop/TKN Aufgaben/tkn-aufgabe-01/build/CMakeFiles/rebuild_cache.dir
