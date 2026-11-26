@@ -4,6 +4,8 @@
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <string.h>
+#include <unistd.h>
+
 static struct sockaddr_in derive_sockaddr(const char *host, const char *port)
 {
     struct addrinfo hints = {
@@ -27,37 +29,75 @@ static struct sockaddr_in derive_sockaddr(const char *host, const char *port)
     return result;
 }
 
-int main(int argc, char const *argv[])
-{
+int main(int argc, char const *argv[]) {
+    const char request_end[] = {'\r','\n','\r','\n'};
     struct sockaddr_storage their_addr;
     socklen_t addr_size;
-    int new_connection;
-
+    char buf[256];
     if (argc != 3) {
         fprintf(stderr, "Wrong argument amount: Try calling webserver (IP) (PORT)\n");
         return -1;
     }
 
     struct sockaddr_in res = derive_sockaddr(argv[1], argv[2]);
-    int sockfd = socket(AF_INET, SOCK_STREAM, 0);
-    int optval = 1;
+    const int sockfd = socket(AF_INET, SOCK_STREAM, 0);
+    const int optval = 1;
     if (setsockopt(sockfd, SOL_SOCKET, SO_REUSEADDR, &optval, sizeof optval)) fprintf(stderr, "ERROR IN setsockopt\n");
-    if(bind(sockfd, ((struct sockaddr *) &res), sizeof (res))) fprintf(stderr, "ERROR IN bind\n");
+    if(bind(sockfd, ((struct sockaddr *) &res), sizeof (struct sockaddr_in))) perror("ERROR IN bind\n");
     if(listen(sockfd, SOMAXCONN)) fprintf(stderr, "ERROR IN listen\n");
     addr_size = sizeof their_addr;
 
-    while (1)
-    {
-        addr_size = sizeof their_addr;
-        new_connection = accept(sockfd, (struct sockaddr *) &their_addr, &addr_size);
-        if (new_connection == -1) {
+    const char* rep = "HTTP/1.1 400 Bad Request\r\n\r\n";
+    const int len = strlen(rep);
+    memset(buf, 0, 256);
+    const int new_connection = accept(sockfd, (struct sockaddr *) &their_addr, &addr_size);
+    if (new_connection == -1) perror("ERROR accepting");
+    char *start = buf;
+    char *look = buf;
+    while (1) {
+        int nbytes = recv(new_connection, start, sizeof(buf), 0);
 
-            continue;
+
+        if (nbytes <= 0) {
+            if (nbytes == 0) {
+                printf("Connection closed by client\n");
+            }else{
+                perror("ERROR reading from socket");
+            }break;
         }
-        char* reply = "Reply";
-        int len, bytes_sent;
-        len = strlen(reply);
-        bytes_sent = send(new_connection, reply, len, 0);
-    }
+        printf("%s",start);
+        printf("%s",buf);
+        char *answ = memmem(look, strlen(look), request_end, 4);
+        if (answ != NULL) {
+            send(new_connection, rep, len, 0);
+            look = answ + 4;
+            }
+        start = start + nbytes;
+        }close(new_connection);
 }
+
+/*
+while (1) {
+    int nbytes = recv(new_connection, buf, sizeof(buf), 0);
+    new_connection = accept(new_connection, (struct sockaddr *) &their_addr, &addr_size);
+    if (nbytes <= 0) {
+        if (nbytes == 0) {
+            printf("Connection closed by client\n");
+        }else{
+            perror("ERROR reading from socket");
+        }break;
+    }
+    char *start = buf;
+    size_t remaining = nbytes - (start - buf);
+    char *answ = memmem(start, remaining, "\r\n\r\n", 4);
+    while (answ != NULL) {
+        send(new_connection, rep, strlen(rep), 0);
+        start = (answ + 4);
+        remaining = nbytes - (start - buf);
+        answ = memmem(start, remaining, "\r\n\r\n", 4);
+        }
+    }close(new_connection);
+*/
+
+
 
