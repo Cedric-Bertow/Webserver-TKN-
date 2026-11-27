@@ -10,8 +10,11 @@
 static const char request_end[] = {'\r','\n','\r','\n'};
 static const char line_end[] = {'\r','\n'};
 const char* bad_req = "HTTP/1.1 400 Bad Request\r\n\r\n";
-const char* get_req = "HTTP/1.1 404 \r\n\r\n";
-const char* any_req = "HTTP/1.1 501 \r\n\r\n";
+const char* not_found = "HTTP/1.1 404 Not Found\r\n\r\n";
+const char* any_req = "HTTP/1.1 501\r\n\r\n";
+const char* send_res_bar = "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nBar";
+const char* send_res_foo = "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nFoo";
+const char* send_res_baz = "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nBaz";
 
 static struct sockaddr_in derive_sockaddr(const char *host, const char *port)
 {
@@ -41,7 +44,7 @@ int parse_request(int conn,char *request, int length)
     regex_t regex;
     int value;
     printf("%s\n", request);
-    value = regcomp(&regex, "^[A-Z]+ /[^ ]* HTTP/1\\.[0-1]$", REG_EXTENDED);
+    value = regcomp(&regex, "^[A-Z]+ /[^ ]* HTTP/1\\.1$", REG_EXTENDED);
     if (value != 0)
         perror("Error compiling regular expression");
     char* line_finish = memmem(request, length, line_end, 2);
@@ -50,7 +53,6 @@ int parse_request(int conn,char *request, int length)
     {
         char line[line_finish - request+1];
         snprintf(line, sizeof line, "%s", request);
-        printf("%s\n", line);
 
         if (regexec(&regex, line, 0, NULL, 0) != 0)
         {
@@ -99,9 +101,21 @@ int parse_request(int conn,char *request, int length)
 
     }
 
-    if (strncmp(request, "GET", 3) == 0)
+    if (strncmp(request, "GET ", 4) == 0)
     {
-        send(conn, get_req, strlen(get_req), 0);
+        char url[17];
+        memcpy(url,request , 16);
+        url[16] = '\0';
+        printf("%s\n", url);
+        if (strcmp(url, "GET /static/foo ") == 0)
+            send(conn, send_res_foo, strlen(send_res_foo), 0);
+        else if (strcmp(url, "GET /static/bar ") == 0)
+            send(conn, send_res_bar, strlen(send_res_bar), 0);
+        else if (strcmp(url, "GET /static/baz ") == 0)
+            send(conn, send_res_baz, strlen(send_res_baz), 0);
+        else
+            send(conn, not_found, strlen(not_found), 0);
+
         return 0;
     }
 
@@ -113,7 +127,7 @@ int main(int argc, char const *argv[])
 {
     struct sockaddr_storage their_addr;
     socklen_t addr_size;
-    char buf[256];
+    char buf[1024];
     if (argc != 3)
     {
         fprintf(stderr, "Wrong argument amount: Try calling webserver (IP) (PORT)\n");
@@ -132,17 +146,21 @@ int main(int argc, char const *argv[])
     addr_size = sizeof their_addr;
 
 
-    memset(buf, 0, 256);
+    memset(buf, 0, 1024);
     const int new_connection = accept(sockfd, (struct sockaddr *) &their_addr, &addr_size);
     if (new_connection == -1) perror("ERROR accepting");
 
     char *start = buf;
     char *look = buf;
+    size_t remaining;
     while (1)
     {
-        int nbytes = recv(new_connection, start, sizeof(buf), 0);
-
-
+        remaining = sizeof(buf) - (start - buf) - 1;
+        if (remaining == 0) {
+            // Puffer voll -> zurücksetzen oder Verbindung schließen
+            break;
+        }
+        int nbytes = recv(new_connection, start, remaining, 0);
         if (nbytes <= 0)
         {
             if (nbytes == 0)
@@ -153,14 +171,18 @@ int main(int argc, char const *argv[])
                 perror("ERROR reading from socket");
             }break;
         }
-
-        char *answ = memmem(look, strlen(look), request_end, 4);
-        if (answ != NULL)
+        start = start + nbytes;
+        char *answ ;
+        while ((answ = memmem(look, start-look, request_end, 4)) != NULL)
         {
             parse_request(new_connection,look, answ-look+2);
             look = answ + 4;
         }
-        start = start + nbytes;
+
+        if (look == start) {
+            start = buf;
+            look = buf;
+        }
     }
     close(new_connection);
 }

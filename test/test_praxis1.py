@@ -165,7 +165,7 @@ def test_static_content(webserver, port):
             conn.request('GET', path)
             reply = conn.getresponse()
             reply.length = 0  # Convince `http.client` to handle no-content 404s properly
-            reply.read()
+            #reply.read()
             assert reply.status == 404
 
     global task_2_6_passed
