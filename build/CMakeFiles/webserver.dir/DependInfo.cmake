@@ -8,7 +8,8 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
-  "/Users/cedric/Desktop/TKN Aufgaben/tkn-aufgabe-01/webserver.c" "CMakeFiles/webserver.dir/webserver.c.o" "gcc" "CMakeFiles/webserver.dir/webserver.c.o.d"
+  "/mnt/c/Users/Anwender/Desktop/Uni/TKN/tkn-aufgabe-01/webserver.c" "CMakeFiles/webserver.dir/webserver.c.o" "gcc" "CMakeFiles/webserver.dir/webserver.c.o.d"
+  "" "webserver" "gcc" "CMakeFiles/webserver.dir/link.d"
   )
 
 # Targets to which this target links which contain Fortran sources.
