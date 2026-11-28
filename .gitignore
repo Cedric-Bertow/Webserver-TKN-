@@ -6,7 +6,7 @@
 .venv
 venv
 .idea
-/test
+test
 RN-Praxis-0.1.1-Source.tar.gz
 /build/CMakeCache.txt
 .rnvs_lock

@@ -9,12 +9,12 @@
 
 static const char request_end[] = {'\r','\n','\r','\n'};
 static const char line_end[] = {'\r','\n'};
-const char* bad_req = "HTTP/1.1 400 Bad Request\r\n\r\n";
-const char* not_found = "HTTP/1.1 404 Not Found\r\n\r\n";
-const char* any_req = "HTTP/1.1 501\r\n\r\n";
-const char* send_res_bar = "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nBar";
-const char* send_res_foo = "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nFoo";
-const char* send_res_baz = "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nBaz";
+static const char* bad_req = "HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n";
+static const char* not_found = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n";
+static const char* any_req = "HTTP/1.1 501\r\nContent-Length: 0\r\n\r\n";
+static const char* send_res_bar = "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nBar";
+static const char* send_res_foo = "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nFoo";
+static const char* send_res_baz = "HTTP/1.1 200 OK\r\nContent-Length: 3\r\n\r\nBaz";
 
 static struct sockaddr_in derive_sockaddr(const char *host, const char *port)
 {
@@ -39,7 +39,24 @@ static struct sockaddr_in derive_sockaddr(const char *host, const char *port)
     return result;
 }
 
-int parse_request(int conn,char *request, int length)
+static int send_full(int conn, const char *msg, size_t len, int flags)
+{
+    size_t bytes_sent = 0;
+    while (bytes_sent < len)
+    {
+        size_t n = send(conn, msg, len, flags);
+        if (n <= 0)
+        {
+            perror("Error sending message");
+            return -1;
+            break;
+        }
+        bytes_sent += n;
+    }
+    return 0;
+}
+
+static int parse_request(int conn,char *request, int length)
 {
     regex_t regex;
     int value;
@@ -52,22 +69,21 @@ int parse_request(int conn,char *request, int length)
     if (line_finish != NULL)
     {
         char line[line_finish - request+1];
-        snprintf(line, sizeof line, "%s", request);
-
+        snprintf(line, sizeof(line), "%s", request);
         if (regexec(&regex, line, 0, NULL, 0) != 0)
         {
             printf("no match, first line");
-            send(conn, bad_req, strlen(bad_req), 0);
+            send_full(conn, bad_req, strlen(bad_req), 0);
             regfree(&regex);
-            return -1;
+            return 0;
         }
     }
     else
     {
         printf("no first line");
-        send(conn, bad_req, strlen(bad_req), 0);
+        send_full(conn, bad_req, strlen(bad_req), 0);
         regfree(&regex);
-        return -1;
+        return 0;
     }
     value = regcomp(&regex, "[a-zA-Z]*: .+$", REG_EXTENDED);
     if (value != 0)
@@ -81,9 +97,9 @@ int parse_request(int conn,char *request, int length)
         if (next_line == NULL)
         {
             printf("no line");
-            send(conn, bad_req, strlen(bad_req), 0);
+            send_full(conn, bad_req, strlen(bad_req), 0);
             regfree(&regex);
-            return -1;
+            return 0;
         }
 
         size_t line_length = next_line - current_line;
@@ -93,9 +109,9 @@ int parse_request(int conn,char *request, int length)
         if (regexec(&regex, c_line, 0, NULL, 0) != 0)
         {
             printf("no match, header line");
-            send(conn, bad_req, strlen(bad_req), 0);
+            send_full(conn, bad_req, strlen(bad_req), 0);
             regfree(&regex);
-            return -1;
+            return 0;
         }
         current_line = next_line + 2;
 
@@ -107,19 +123,23 @@ int parse_request(int conn,char *request, int length)
         memcpy(url,request , 16);
         url[16] = '\0';
         printf("%s\n", url);
+        printf("get erkannt\n");
         if (strcmp(url, "GET /static/foo ") == 0)
-            send(conn, send_res_foo, strlen(send_res_foo), 0);
+            send_full(conn, send_res_foo, strlen(send_res_foo), 0);
         else if (strcmp(url, "GET /static/bar ") == 0)
-            send(conn, send_res_bar, strlen(send_res_bar), 0);
+            send_full(conn, send_res_bar, strlen(send_res_bar), 0);
         else if (strcmp(url, "GET /static/baz ") == 0)
-            send(conn, send_res_baz, strlen(send_res_baz), 0);
+            send_full(conn, send_res_baz, strlen(send_res_baz), 0);
         else
-            send(conn, not_found, strlen(not_found), 0);
+        {
+            send_full(conn, not_found, strlen(not_found), 0);
+            printf("not found\n");
+        }
 
         return 0;
     }
 
-    send(conn, any_req, strlen(any_req), 0);
+    send_full(conn, any_req, strlen(any_req), 0);
     return 0;
 }
 
@@ -157,7 +177,6 @@ int main(int argc, char const *argv[])
     {
         remaining = sizeof(buf) - (start - buf) - 1;
         if (remaining == 0) {
-            // Puffer voll -> zurücksetzen oder Verbindung schließen
             break;
         }
         int nbytes = recv(new_connection, start, remaining, 0);
