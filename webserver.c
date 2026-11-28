@@ -34,7 +34,9 @@ int set_data(Ressource res[], int *size, const char *path, char *data, long data
         if (strcmp(path, res[i].path_name) == 0)
         {
             memcpy(res[i].data, data,data_length);
+            res[i].data[data_length] = '\0';
             return 0;
+
         }
     }
     strcpy(res[*size].path_name, path);
@@ -137,7 +139,8 @@ static int parse_request(int conn,char *request, int length, long content_length
         regfree(&regex);
         return 0;
     }
-    value = regcomp(&regex, "[a-zA-Z]*: .+$", REG_EXTENDED);
+    regfree(&regex);
+    value = regcomp(&regex, "^[a-zA-Z0-9-]+: .+$", REG_EXTENDED);
     if (value != 0)
         perror("Error compiling regular expression");
     char* current_line = line_finish+2;
@@ -146,11 +149,6 @@ static int parse_request(int conn,char *request, int length, long content_length
     while (current_line < request_finish)
     {
         char* next_line = memmem(current_line, request_finish-current_line, line_end, 2);
-        if (current_line - next_line == 0)
-        {
-            current_line += 2;
-            break;
-        }
         if (next_line == NULL)
         {
             printf("no line");
@@ -159,10 +157,18 @@ static int parse_request(int conn,char *request, int length, long content_length
             return 0;
         }
 
+        if (current_line - next_line == 0)
+        {
+            current_line += 2;
+            break;
+        }
+
+
         size_t line_length = next_line - current_line;
 
         char c_line[line_length+1];
         memcpy(c_line, current_line, line_length);
+        c_line[line_length] = '\0';
         if (regexec(&regex, c_line, 0, NULL, 0) != 0)
         {
             printf("no match, header line");
@@ -175,12 +181,14 @@ static int parse_request(int conn,char *request, int length, long content_length
     }
     char* start_url = memmem(request,line_finish-request, "/", 1);
     char *end_url = memmem(request,line_finish-request, "HTTP/", 5);
-    const size_t length_url = end_url - start_url;
+    const size_t length_url = end_url - start_url-1;
     char url[length_url+1];
     url[length_url] = '\0';
+    printf("%ld\n",length_url);
     memcpy(url, start_url, length_url);
     if (strncmp(request, "PUT ", 4) == 0)
     {
+        regfree(&regex);
         regcomp(&regex, "^/dynamic/.*", REG_EXTENDED);
 
         if (regexec(&regex, url, 0, NULL, 0) == 0)
@@ -199,9 +207,10 @@ static int parse_request(int conn,char *request, int length, long content_length
         {
             send_full(conn,forbidden,strlen(forbidden),0);
         }
+        regfree(&regex);
         return 0;
     }
-
+    regfree(&regex);
     if (strncmp(request, "DELETE ", 7) == 0)
     {
         if ((strncmp(url, "/dynamic/", 9) == 0))
@@ -209,6 +218,7 @@ static int parse_request(int conn,char *request, int length, long content_length
             if (delete_res(res, size, url) == 0)
             {
                 send_full(conn, nc_res,strlen(nc_res),0);
+
                 return 0;
             }
             send_full(conn, not_found,strlen(not_found),0);
@@ -224,12 +234,12 @@ static int parse_request(int conn,char *request, int length, long content_length
 
     if (strncmp(request, "GET ", 4) == 0)
     {
-
-        if (strcmp(url, "/static/foo ") == 0)
+        printf("%s\n", url);
+        if (strcmp(url, "/static/foo") == 0)
             send_full(conn, send_res_foo, strlen(send_res_foo), 0);
-        else if (strcmp(url, "/static/bar ") == 0)
+        else if (strcmp(url, "/static/bar") == 0)
             send_full(conn, send_res_bar, strlen(send_res_bar), 0);
-        else if (strcmp(url, "/static/baz ") == 0)
+        else if (strcmp(url, "/static/baz") == 0)
             send_full(conn, send_res_baz, strlen(send_res_baz), 0);
         else if (strncmp(url, "/dynamic/", 9) == 0)
         {
@@ -295,10 +305,11 @@ int main(int argc, char const *argv[])
     char *look = buf;
     size_t remaining;
     Ressource dynamic_resources[100];
+    int size = 0;
     while (1)
     {
 
-        int size = 0;
+
         remaining = sizeof(buf) - (start - buf) - 1;
         if (remaining == 0) {
             break;
@@ -329,8 +340,13 @@ int main(int argc, char const *argv[])
                 }
                 content_length = strtol(val, NULL, 10);
             }
-            parse_request(new_connection,look, answ-look+4+content_length, content_length, dynamic_resources, &size);
-            look = answ + 4 + content_length;
+            size_t total_expected_length = answ - look + 4 + content_length;
+            if ((size_t) (start-look) < total_expected_length)
+            {
+                break;
+            }
+            parse_request(new_connection,look, total_expected_length, content_length, dynamic_resources, &size);
+            look += total_expected_length;
         }
 
         if (look == start) {
